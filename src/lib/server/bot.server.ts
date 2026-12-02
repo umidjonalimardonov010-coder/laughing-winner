@@ -243,9 +243,9 @@ function mainKeyboard(l: L, admin = false) {
   return {
     keyboard: [
       [{ text: m.deposit, style: "success" }],
-      [{ text: m.accounts }, { text: m.withdraw, style: "primary" }],
-      [{ text: m.bonus, style: "success" }, { text: m.contact }],
-      ...(admin ? [[{ text: ADMIN_BUTTON }]] : []),
+      [{ text: m.accounts, style: "primary" }, { text: m.withdraw, style: "primary" }],
+      [{ text: m.bonus, style: "success" }, { text: m.contact, style: "primary" }],
+      ...(admin ? [[{ text: ADMIN_BUTTON, style: "primary" }]] : []),
     ],
     resize_keyboard: true,
     is_persistent: true,
@@ -256,13 +256,13 @@ function mainKeyboard(l: L, admin = false) {
 function bonusKeyboard(l: L, s: Settings) {
   const m = MENU[l];
   const f = bonusMenuFlags(s);
-  const extra = [...(f.vip ? [{ text: m.vip }] : []), ...(f.contest ? [{ text: m.contest, style: "success" }] : [])];
+  const extra = [...(f.vip ? [{ text: m.vip, style: "success" }] : []), ...(f.contest ? [{ text: m.contest, style: "success" }] : [])];
   return {
     keyboard: [
       [{ text: m.balance, style: "primary" }],
-      [{ text: m.invite }, { text: m.daily, style: "success" }],
+      [{ text: m.invite, style: "success" }, { text: m.daily, style: "success" }],
       ...(extra.length ? [extra] : []),
-      [{ text: m.back }],
+      [{ text: m.back, style: "primary" }],
     ],
     resize_keyboard: true,
     is_persistent: true,
@@ -272,7 +272,7 @@ function bonusKeyboard(l: L, s: Settings) {
 /** Bottom keyboard during a step: the saved value (one tap) and "Cancel". */
 function stepKeyboard(l: L, saved?: string | null) {
   return {
-    keyboard: [...(saved ? [[{ text: saved }]] : []), [{ text: MENU[l].cancel }]],
+    keyboard: [...(saved ? [[{ text: saved, style: "primary" }]] : []), [{ text: MENU[l].cancel, style: "primary" }]],
     resize_keyboard: true,
     is_persistent: true,
   };

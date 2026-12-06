@@ -272,6 +272,29 @@ const STEPS: { id: string; run: () => Promise<unknown> }[] = [
         select id, 'adjustment', 'approved', -balance, 'Balans 0 qilindi', 'reset', now() from z`;
     },
   },
+  {
+    // Gift button in admin messages: first N people get bonus money or a promo code.
+    id: "2026-12-06-gifts",
+    run: async () => {
+      await sql`create table if not exists public.gifts (
+        id uuid primary key default gen_random_uuid(),
+        kind text not null check (kind in ('money', 'promo')),
+        amount bigint not null default 0,
+        code text,
+        max_people int not null,
+        claimed int not null default 0,
+        created_at timestamptz not null default now()
+      )`;
+      await sql`alter table public.gifts enable row level security`;
+      await sql`create table if not exists public.gift_claims (
+        gift_id uuid not null references public.gifts(id) on delete cascade,
+        user_id bigint not null references public.tg_users(id) on delete cascade,
+        claimed_at timestamptz not null default now(),
+        primary key (gift_id, user_id)
+      )`;
+      await sql`alter table public.gift_claims enable row level security`;
+    },
+  },
 ];
 
 let done: Promise<void> | undefined;

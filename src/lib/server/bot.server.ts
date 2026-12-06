@@ -1,3 +1,4 @@
+import { claimGift } from "./gift.server";
 // Telegram bot (LordPay-style plain chat bot): language → phone → main keyboard.
 // Deposit with HamyonAPI (KARVON PAY style): account ID → name check → amount → "✅ BARCHA ILOVALARDAN" → HamyonAPI card,
 // paid automatically. Without HamyonAPI: account ID → card → amount → our card → "✅ To'lov qildim" → admin ✅ →
@@ -243,9 +244,9 @@ function mainKeyboard(l: L, admin = false) {
   return {
     keyboard: [
       [{ text: m.deposit, style: "success" }],
-      [{ text: m.accounts }, { text: m.withdraw, style: "primary" }],
-      [{ text: m.bonus, style: "success" }, { text: m.contact }],
-      ...(admin ? [[{ text: ADMIN_BUTTON }]] : []),
+      [{ text: m.accounts, style: "primary" }, { text: m.withdraw, style: "danger" }],
+      [{ text: m.bonus, style: "success" }, { text: m.contact, style: "primary" }],
+      ...(admin ? [[{ text: ADMIN_BUTTON, style: "danger" }]] : []),
     ],
     resize_keyboard: true,
     is_persistent: true,
@@ -256,13 +257,13 @@ function mainKeyboard(l: L, admin = false) {
 function bonusKeyboard(l: L, s: Settings) {
   const m = MENU[l];
   const f = bonusMenuFlags(s);
-  const extra = [...(f.vip ? [{ text: m.vip }] : []), ...(f.contest ? [{ text: m.contest, style: "success" }] : [])];
+  const extra = [...(f.vip ? [{ text: m.vip, style: "primary" }] : []), ...(f.contest ? [{ text: m.contest, style: "success" }] : [])];
   return {
     keyboard: [
       [{ text: m.balance, style: "primary" }],
-      [{ text: m.invite }, { text: m.daily, style: "success" }],
+      [{ text: m.invite, style: "primary" }, { text: m.daily, style: "success" }],
       ...(extra.length ? [extra] : []),
-      [{ text: m.back }],
+      [{ text: m.back, style: "danger" }],
     ],
     resize_keyboard: true,
     is_persistent: true,
@@ -272,7 +273,7 @@ function bonusKeyboard(l: L, s: Settings) {
 /** Bottom keyboard during a step: the saved value (one tap) and "Cancel". */
 function stepKeyboard(l: L, saved?: string | null) {
   return {
-    keyboard: [...(saved ? [[{ text: saved }]] : []), [{ text: MENU[l].cancel }]],
+    keyboard: [...(saved ? [[{ text: saved }]] : []), [{ text: MENU[l].cancel, style: "danger" }]],
     resize_keyboard: true,
     is_persistent: true,
   };
@@ -341,7 +342,7 @@ async function sendAdminPanel(chatId: number, s: Settings, base: string) {
     parse_mode: "HTML",
     reply_markup: {
       inline_keyboard: [
-        [{ text: "🛠 Admin panelni ochish", web_app: { url: `${base}/admin` } }],
+        [{ text: "🛠 Admin panelni ochish", style: "primary", web_app: { url: `${base}/admin` } }],
         [
           { text: "📥 So'rovlar", web_app: { url: `${base}/admin/requests` } },
           { text: "⚙️ Sozlamalar", web_app: { url: `${base}/admin/settings` } },
@@ -457,7 +458,7 @@ async function handleAdminDecision(cq: Update, s: Settings) {
     const flag = await requestFlag(id);
     if (flag) {
       await setButtons([
-        [{ text: "⚠️ Ha, tekshirdim — tasdiqlayman", callback_data: `adm:ok2:${id}` }],
+        [{ text: "⚠️ Ha, tekshirdim — tasdiqlayman", callback_data: `adm:ok2:${id}`, style: "success" }],
         [{ text: "↩️ Orqaga", callback_data: `adm:back:${id}` }],
       ]);
       return answer(`⚠️ Shubhali: ${flag}`.slice(0, 190), true);
@@ -590,15 +591,15 @@ async function handleSubCheck(cq: Update, from: TgFrom, chatId: number, s: Setti
 async function sendLanguagePicker(chatId: number) {
   await say(chatId, "Tilni tanlang / Выбрать язык", {
     inline_keyboard: [[
-      { text: "🇺🇿 O'zbek", callback_data: "lang:uz" },
-      { text: "🇷🇺 Русский", callback_data: "lang:ru" },
+      { text: "🇺🇿 O'zbek", callback_data: "lang:uz", style: "success" },
+      { text: "🇷🇺 Русский", callback_data: "lang:ru", style: "primary" },
     ]],
   });
 }
 
 async function sendPhoneRequest(chatId: number, l: L) {
   await say(chatId, TXT[l].phoneAsk, {
-    keyboard: [[{ text: TXT[l].phoneBtn, request_contact: true }]],
+    keyboard: [[{ text: TXT[l].phoneBtn, request_contact: true, style: "success" }]],
     resize_keyboard: true,
     is_persistent: true,
   });
@@ -884,6 +885,17 @@ async function handleCustomerCallback(cq: Update, chatId: number, l: L, s: Setti
     const note = await cancelByUser(user.id, data.slice(5));
     if (note) await say(chatId, note);
     return;
+  }
+
+  if (data.startsWith("gv:")) {
+    const r = await claimGift(data.slice(3), user.id);
+    const ru = l === "ru";
+    if (r.kind === "money")
+      return say(chatId, ru ? `🎉 <b>Поздравляем!</b>\n\n💰 На бонусный баланс зачислено <b>${formatSom(r.amount)} сум</b>.\n💼 Баланс: <b>${formatSom(r.balance)} сум</b>` : `🎉 <b>Tabriklaymiz!</b>\n\n💰 Bonus balansingizga <b>${formatSom(r.amount)} so'm</b> tushdi.\n💼 Balans: <b>${formatSom(r.balance)} so'm</b>`);
+    if (r.kind === "promo")
+      return say(chatId, ru ? `🎉 <b>Поздравляем!</b>\n\n🎟 Ваш промокод: <code>${escapeHtml(r.code)}</code>\nВведите его при пополнении.` : `🎉 <b>Tabriklaymiz!</b>\n\n🎟 Promokodingiz: <code>${escapeHtml(r.code)}</code>\nHisob to'ldirishda kiriting.`);
+    if (r.kind === "already") return say(chatId, ru ? "✅ Вы уже получили этот подарок." : "✅ Siz bu sovg'ani allaqachon olgansiz.");
+    return say(chatId, ru ? "😔 Подарки закончились — в следующий раз будьте быстрее!" : "😔 Sovg'alar tugadi — keyingi safar tezroq bo'ling!");
   }
 
   if (data === "dep:hp") return payAllApps(cq, chatId, l, s, user);

@@ -173,7 +173,7 @@ const TXT = {
 };
 const lang = (v: string | null | undefined): L => (v === "ru" ? "ru" : "uz");
 
-export const cancelKeyboard = (l: L, txId: string) => ({ inline_keyboard: [[{ text: TXT[l].cancelBtn, callback_data: `hp:x:${txId}` }]] });
+export const cancelKeyboard = (l: L, txId: string) => ({ inline_keyboard: [[{ text: TXT[l].cancelBtn, callback_data: `hp:x:${txId}`, style: "danger" }]] });
 
 async function markMessage(p: PayRow, label: string) {
   if (!p.pay_msg_id) return;

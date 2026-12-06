@@ -101,6 +101,7 @@ export function cashdeskErrorHint(status: number): string {
   if (status === 401) return "Kalitlar mos kelmadi: Kassa ID, kassir paroli yoki hash noto'g'ri.";
   if (status === 403) return "Linebet bu serverning IP manzilini ruxsat etmagan. Server IP manzilini Linebet menejeringizga yuborib, ruxsat so'rang.";
   if (status === 404) return "Kassa yoki manzil topilmadi: Kassa ID yoki API manzilini tekshiring.";
+  if (status === 429) return "Linebet'ga juda ko'p so'rov ketdi. 5–10 daqiqadan keyin qayta urinib ko'ring.";
   if (status === 0) return "Linebet serveriga ulanib bo'lmadi (internet yoki API manzili).";
   if (status >= 500) return "Linebet serverida vaqtinchalik xato. Birozdan keyin qayta urinib ko'ring.";
   return "";
@@ -111,6 +112,8 @@ export function classifyResponse(status: number, body: ApiBody | null): Cashdesk
   const message = String(body?.Message ?? body?.message ?? body?.title ?? "").slice(0, 200);
   const summa = Math.abs(Number(body?.Summa ?? body?.summa ?? 0)) || 0;
   if (status >= 200 && status < 300 && success === true) return { kind: "ok", summa, message };
+  // Rate limit ("Too many requests"): money did not move, but it is temporary — keep the request pending.
+  if (status === 429 || /too many requests/i.test(message)) return { kind: "unknown", message: message || `HTTP ${status}` };
   if (status >= 200 && status < 500 && success === false) return { kind: "rejected", message: message || `HTTP ${status}` };
   if (status === 400 || status === 401 || status === 403 || status === 404) return { kind: "rejected", message: message || `HTTP ${status}` };
   return { kind: "unknown", message: message || `HTTP ${status}` };

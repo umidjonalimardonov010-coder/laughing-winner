@@ -22,6 +22,8 @@ import { cashdeskBalance, cashdeskFindUser, cashdeskVerdict, serverPublicIp } fr
 import { loadCashdeskCreds, loadCashdeskDraft, panelCredValues, savePanelCreds } from "./server/cashdesk-config.server";
 import { hamyonPanelValues, hamyonVerify, loadHamyonCreds, saveHamyonCreds } from "./server/hamyon.server";
 import { fixSwappedCreds } from "./hamyon-rules";
+import { createGift } from "./server/gift.server";
+import { giftCallback, giftProblem } from "@/lib/gift-rules";
 import { audienceCounts, cancelBroadcast, listBroadcasts, resumeBroadcasts, sendOne, startBroadcast } from "./server/broadcast.server";
 import { draftProblem } from "./broadcast-rules";
 import { verifyRequiredChannels } from "./server/subscription.server";
@@ -883,13 +885,30 @@ export const adminBroadcastTest = createServerFn({ method: "POST" })
     return { ok: true, to: ids[0]! };
   });
 
+const giftSchema = z
+  .discriminatedUnion("kind", [
+    z.object({ kind: z.literal("money"), amount: z.number().int(), limit: z.number().int() }),
+    z.object({ kind: z.literal("promo"), code: z.string().max(40), limit: z.number().int() }),
+  ])
+  .nullable()
+  .default(null);
+
 export const adminBroadcastSend = createServerFn({ method: "POST" })
-  .inputValidator((d) => messageSchema.extend({ audience: z.enum(["all", "uz", "ru"]) }).parse(d))
+  .inputValidator((d) => messageSchema.extend({ audience: z.enum(["all", "uz", "ru"]), gift: giftSchema }).parse(d))
   .handler(async ({ data }) => {
     await requireAdmin();
     await ensureMigrations();
-    const m = checkDraft(data);
-    return startBroadcast(m, data.audience, await messageBase());
+    const { gift, ...rest } = data;
+    if (!gift) return startBroadcast(checkDraft(rest), data.audience, await messageBase());
+    const problem = giftProblem(gift);
+    if (problem) throw new Error(problem);
+    if (gift.kind === "promo") {
+      const p = await maybeOne(sql<{ code: string }[]>`select code from public.promo_codes where code = ${gift.code.trim().toUpperCase()} and is_active`);
+      if (!p) throw new Error("Bunday faol promokod yo'q");
+    }
+    const m = checkDraft({ ...rest, buttonText: rest.buttonText.trim() || "🎁 Sovg'ani olish", buttonUrl: "" });
+    const id = await createGift(gift);
+    return startBroadcast({ ...m, buttonUrl: `cb:${giftCallback(id)}` }, data.audience, await messageBase());
   });
 
 export const adminMessageUser = createServerFn({ method: "POST" })

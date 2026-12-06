@@ -37,6 +37,7 @@ import {
 } from "@/lib/admin.functions";
 import { balance, CAPTION_LIMIT, draftProblem, progressPercent, TEXT_LIMIT, tokenize, visibleLength, type Token } from "@/lib/broadcast-rules";
 import { formatDateTime, formatSom } from "@/lib/format";
+import { giftProblem, type Gift } from "@/lib/gift-rules";
 import { cn } from "@/lib/utils";
 import { AdminIcon, errMsg, PageTitle, Panel, uploadMedia } from "@/components/admin/shared";
 
@@ -67,6 +68,10 @@ function MessagesPage() {
   const [buttonUrl, setButtonUrl] = useState("");
   const [busy, setBusy] = useState<"test" | "send" | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [giftKind, setGiftKind] = useState<"off" | "money" | "promo">("off");
+  const [giftAmount, setGiftAmount] = useState("");
+  const [giftCode, setGiftCode] = useState("");
+  const [giftLimit, setGiftLimit] = useState("");
 
   const overview = useQuery({
     queryKey: ["admin-broadcasts"],
@@ -83,7 +88,15 @@ function MessagesPage() {
   }, [to]);
 
   const counts = overview.data?.counts ?? { all: 0, uz: 0, ru: 0 };
-  const problem = draftProblem({ text, mediaType: media?.type ?? null, buttonText, buttonUrl });
+  const giftOn = mode === "all" && giftKind !== "off";
+  const gift: Gift | null = !giftOn
+    ? null
+    : giftKind === "money"
+      ? { kind: "money", amount: Number(giftAmount.replace(/\D/g, "")), limit: Number(giftLimit.replace(/\D/g, "")) }
+      : { kind: "promo", code: giftCode.trim().toUpperCase(), limit: Number(giftLimit.replace(/\D/g, "")) };
+  const problem = gift
+    ? (giftProblem(gift) ?? draftProblem({ text, mediaType: media?.type ?? null, buttonText: "x", buttonUrl: "https://t.me" }))
+    : draftProblem({ text, mediaType: media?.type ?? null, buttonText, buttonUrl });
   const limit = media ? CAPTION_LIMIT : TEXT_LIMIT;
   const length = visibleLength(text);
   const ready = !problem && !media?.uploading && (mode === "all" ? counts[audience] > 0 : !!target);
@@ -94,6 +107,7 @@ function MessagesPage() {
     setMedia(null);
     setButtonText("");
     setButtonUrl("");
+    setGiftKind("off");
   };
 
   const test = async () => {
@@ -113,7 +127,7 @@ function MessagesPage() {
     setBusy("send");
     try {
       if (mode === "all") {
-        await adminBroadcastSend({ data: { ...payload(), audience } });
+        await adminBroadcastSend({ data: { ...payload(), ...(gift ? { buttonUrl: "" } : {}), audience, gift } });
         toast.success("Yuborish boshlandi — jarayonni pastda kuzating");
       } else if (target) {
         await adminMessageUser({ data: { ...payload(), userId: target.id } });
@@ -202,6 +216,49 @@ function MessagesPage() {
               <MediaField media={media} setMedia={setMedia} />
             </div>
 
+            {mode === "all" && (
+              <div className="mt-4 rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-transparent to-success/10 p-3">
+                <div className="mb-2 text-sm font-semibold">🎁 Sovg'a tugmasi — birinchi bosganlar oladi</div>
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      ["off", "Yo'q"],
+                      ["money", "💰 Pul (bonus balansga)"],
+                      ["promo", "🎟 Promokod"],
+                    ] as const
+                  ).map(([k, label]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setGiftKind(k)}
+                      className={cn(
+                        "rounded-full border px-3 py-1.5 text-sm transition",
+                        giftKind === k ? "border-primary bg-primary text-primary-foreground" : "border-input bg-secondary hover:border-primary",
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {giftKind !== "off" && (
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {giftKind === "money" ? (
+                      <input value={giftAmount} onChange={(e) => setGiftAmount(e.target.value)} inputMode="numeric" placeholder="Har biriga summa, so'm (masalan 5000)" className={cn(inputCls, "h-10 text-sm")} />
+                    ) : (
+                      <input value={giftCode} onChange={(e) => setGiftCode(e.target.value)} placeholder="Promokod (Promokodlar bo'limidagi)" className={cn(inputCls, "h-10 text-sm uppercase")} />
+                    )}
+                    <input value={giftLimit} onChange={(e) => setGiftLimit(e.target.value)} inputMode="numeric" placeholder="Necha kishi oladi (masalan 10)" className={cn(inputCls, "h-10 text-sm")} />
+                    <button type="button" onClick={() => setGiftLimit(String(counts[audience] || 1))} className="h-10 rounded-xl border border-success/50 bg-success/15 px-3 text-sm font-medium sm:col-span-2">
+                      👥 Hammaga ({formatSom(counts[audience])} kishi)
+                    </button>
+                    <p className="text-xs text-muted-foreground sm:col-span-2">
+                      Xabar ostida yashil tugma chiqadi. Birinchi bosganlar sovg'ani oladi, har kim faqat 1 marta. Tugma nomini pastda yozing (bo'sh qolsa «🎁 Sovg'ani olish»).
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_1.4fr]">
               <input
                 value={buttonText}
@@ -210,7 +267,8 @@ function MessagesPage() {
                 className={cn(inputCls, "h-10 text-sm")}
               />
               <input
-                value={buttonUrl}
+                disabled={giftOn}
+                value={giftOn ? "Sovg'a tugmasi" : buttonUrl}
                 onChange={(e) => setButtonUrl(e.target.value)}
                 placeholder="https://t.me/kanalingiz"
                 className={cn(inputCls, "h-10 text-sm")}

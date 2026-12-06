@@ -59,7 +59,10 @@ type Prepared = { html: string; markup: unknown; media: { type: MediaType; ref: 
 
 async function prepare(m: Message, base: string, fileId: string | null): Promise<Prepared> {
   const html = toTelegramHtml(m.text);
-  const markup = m.buttonText.trim() && m.buttonUrl.trim() ? { inline_keyboard: [[{ text: m.buttonText.trim(), url: m.buttonUrl.trim() }]] } : undefined;
+  // "cb:<data>" = a bot button (gift), otherwise a link.
+  const bu = m.buttonUrl.trim();
+  const btn = bu.startsWith("cb:") ? { callback_data: bu.slice(3), style: "success" } : { url: bu };
+  const markup = m.buttonText.trim() && bu ? { inline_keyboard: [[{ text: m.buttonText.trim(), ...btn }]] } : undefined;
   let media: Prepared["media"] = null;
   if (m.mediaType && m.mediaPath) {
     const ref = fileId ?? (await signedUrl("media", m.mediaPath, 60 * 60 * 24, base));

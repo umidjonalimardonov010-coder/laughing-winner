@@ -33,6 +33,8 @@ describe("cashdesk", () => {
     expect(classifyResponse(200, { Success: false, Message: "wrong code" }).kind).toBe("rejected");
     expect(classifyResponse(502, null).kind).toBe("unknown");
     expect(classifyResponse(200, null).kind).toBe("unknown");
+    expect(classifyResponse(200, { Success: false, Message: "Too many requests. Try again later" }).kind).toBe("unknown");
+    expect(classifyResponse(429, null).kind).toBe("unknown");
   });
 
   it("admin panel keys turn on auto mode and win over env; empty panel values keep env", () => {

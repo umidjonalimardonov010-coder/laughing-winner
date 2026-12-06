@@ -96,8 +96,8 @@ export function adminKeyboard(
     tx.source === "bot" ? (tx.type === "bk_withdraw" ? "✅ Kartaga o'tkazdim" : "✅ Pul tushdi") : "✅ Tasdiqlash";
   if ((tx.status ?? "pending") === "pending" && !needsAmount) {
     keyboard.push([
-      { text: okText, callback_data: `adm:ok:${tx.id}` },
-      { text: "❌ Rad etish", callback_data: `adm:no:${tx.id}` },
+      { text: okText, callback_data: `adm:ok:${tx.id}`, style: "success" },
+      { text: "❌ Rad etish", callback_data: `adm:no:${tx.id}`, style: "danger" },
     ]);
   }
   keyboard.push([{ text: "🚫 Foydalanuvchini bloklash", callback_data: `adm:block:${tx.user_id}` }]);

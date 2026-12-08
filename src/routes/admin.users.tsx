@@ -8,6 +8,7 @@ import { formatDateTime, formatSom } from "@/lib/format";
 import { errMsg, PageTitle, Panel } from "@/components/admin/shared";
 
 export const Route = createFileRoute("/admin/users")({
+  head: () => ({ meta: [{"title": "Foydalanuvchilar — Kassa 24/7"}, {"name": "description", "content": "Kassa 24/7 admin paneli: foydalanuvchilar boshqaruvi."}, {"property": "og:title", "content": "Foydalanuvchilar — Kassa 24/7"}, {"property": "og:description", "content": "Kassa 24/7 admin paneli: foydalanuvchilar boshqaruvi."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}, {"name": "robots", "content": "noindex"}] }),
   component: UsersPage,
 });
 

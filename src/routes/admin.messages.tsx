@@ -42,6 +42,7 @@ import { cn } from "@/lib/utils";
 import { AdminIcon, errMsg, PageTitle, Panel, uploadMedia } from "@/components/admin/shared";
 
 export const Route = createFileRoute("/admin/messages")({
+  head: () => ({ meta: [{"title": "Xabar yuborish — Kassa 24/7"}, {"name": "description", "content": "Kassa 24/7 admin paneli: xabar yuborish boshqaruvi."}, {"property": "og:title", "content": "Xabar yuborish — Kassa 24/7"}, {"property": "og:description", "content": "Kassa 24/7 admin paneli: xabar yuborish boshqaruvi."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}, {"name": "robots", "content": "noindex"}] }),
   validateSearch: z.object({ to: z.coerce.number().int().positive().optional() }),
   component: MessagesPage,
 });

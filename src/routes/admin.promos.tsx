@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { errMsg, PageTitle, Panel } from "@/components/admin/shared";
 
 export const Route = createFileRoute("/admin/promos")({
+  head: () => ({ meta: [{"title": "Promokodlar — Kassa 24/7"}, {"name": "description", "content": "Kassa 24/7 admin paneli: promokodlar boshqaruvi."}, {"property": "og:title", "content": "Promokodlar — Kassa 24/7"}, {"property": "og:description", "content": "Kassa 24/7 admin paneli: promokodlar boshqaruvi."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}, {"name": "robots", "content": "noindex"}] }),
   component: PromosPage,
 });
 

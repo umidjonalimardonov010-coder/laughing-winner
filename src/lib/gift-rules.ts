@@ -17,3 +17,18 @@ export function giftProblem(g: Gift): string | null {
 
 /** Callback data on the gift button. */
 export const giftCallback = (id: string) => `gv:${id}`;
+
+/** A planned gift: weekday -1 = every day, 0 = Sunday … 6 = Saturday; time in Tashkent. */
+export type GiftPlan = { weekday: number; hour: number; minute: number; lastRun: string | null };
+
+const TASHKENT_MS = 5 * 3600_000;
+
+/** Tashkent date (YYYY-MM-DD) when the plan should run now, or null when it is not due. */
+export function planDueDay(p: GiftPlan, now: Date = new Date()): string | null {
+  const t = new Date(now.getTime() + TASHKENT_MS);
+  const day = t.toISOString().slice(0, 10);
+  if (p.lastRun && p.lastRun >= day) return null;
+  if (p.weekday >= 0 && t.getUTCDay() !== p.weekday) return null;
+  if (t.getUTCHours() * 60 + t.getUTCMinutes() < p.hour * 60 + p.minute) return null;
+  return day;
+}

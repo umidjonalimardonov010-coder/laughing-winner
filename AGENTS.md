@@ -54,3 +54,7 @@ use the editor.
 - Unpushed work from another Lovable project can't be read here; pushing from this project mirrors it over GitHub, so pull GitHub first when the other project has pushed.
 - Admin panel pictures (menu/section icons, stadium background) are static files in `public/admin/` shown through `AdminIcon` / `.lb-admin-bg` — so they ship with the Railway build without storage.
 <!-- AGENT-MEMORY:END -->
+
+- Gift claims lock the gift row and record a unique gift/user claim with bonus credit in one transaction; planned gifts claim each Tashkent date before sending and expose failures instead of automatic retry, avoiding duplicate payouts after uncertain delivery.
+- Gift schedules run only on Railway; start their watcher on verified bot updates or authenticated admin gift overview, keeping preview from dispatching scheduled gifts.
+- Support messages use authenticated bot/admin entry points and never return admin identities; owner-origin messages are excluded from shared support lists and alerts to other admins to preserve hidden-owner privacy.

@@ -18,6 +18,7 @@ import {
 import { errMsg, PageTitle, Panel, SectionTitle, type IconName } from "@/components/admin/shared";
 
 export const Route = createFileRoute("/admin/settings")({
+  head: () => ({ meta: [{"title": "Sozlamalar — Kassa 24/7"}, {"name": "description", "content": "Kassa 24/7 admin paneli: sozlamalar boshqaruvi."}, {"property": "og:title", "content": "Sozlamalar — Kassa 24/7"}, {"property": "og:description", "content": "Kassa 24/7 admin paneli: sozlamalar boshqaruvi."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}, {"name": "robots", "content": "noindex"}] }),
   component: SettingsPage,
 });
 

@@ -295,6 +295,42 @@ const STEPS: { id: string; run: () => Promise<unknown> }[] = [
       await sql`alter table public.gift_claims enable row level security`;
     },
   },
+  {
+    // Planned gifts (every day / a weekday at a set Tashkent time) and the support chat log.
+    id: "2026-12-06-gift-plans-support",
+    run: async () => {
+      await sql`create table if not exists public.gift_plans (
+        id uuid primary key default gen_random_uuid(),
+        weekday int not null default -1,
+        hour int not null default 20,
+        minute int not null default 0,
+        kind text not null check (kind in ('money', 'promo')),
+        amount bigint not null default 0,
+        code text,
+        max_people int not null default 10,
+        text text not null default '',
+        button_text text not null default '',
+        target text not null default 'bot' check (target in ('bot', 'channel')),
+        channel text not null default '',
+        is_active boolean not null default true,
+        last_run date,
+        last_error text,
+        created_at timestamptz not null default now()
+      )`;
+      await sql`alter table public.gift_plans add column if not exists last_error text`;
+      await sql`alter table public.gift_plans enable row level security`;
+      await sql`create table if not exists public.support_messages (
+        id uuid primary key default gen_random_uuid(),
+        user_id bigint not null,
+        from_admin boolean not null default false,
+        admin_id bigint,
+        text text not null,
+        created_at timestamptz not null default now()
+      )`;
+      await sql`alter table public.support_messages enable row level security`;
+      await sql`create index if not exists support_messages_user_idx on public.support_messages(user_id, created_at desc)`;
+    },
+  },
 ];
 
 let done: Promise<void> | undefined;

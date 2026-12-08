@@ -22,7 +22,9 @@ export type BotStep =
   | "set_card"
   | "set_acc"
   | "bonus_account"
-  | "bonus_confirm";
+  | "bonus_confirm"
+  | "support_msg"
+  | "support_reply";
 
 export type StepData = {
   bk?: string;

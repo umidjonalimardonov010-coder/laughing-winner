@@ -9,6 +9,7 @@ import { VIDEO_SLOTS, type VideoSlot } from "@/lib/videos";
 import { errMsg, PageTitle, Panel, uploadMedia } from "@/components/admin/shared";
 
 export const Route = createFileRoute("/admin/videos")({
+  head: () => ({ meta: [{"title": "Videolar — Kassa 24/7"}, {"name": "description", "content": "Kassa 24/7 admin paneli: videolar boshqaruvi."}, {"property": "og:title", "content": "Videolar — Kassa 24/7"}, {"property": "og:description", "content": "Kassa 24/7 admin paneli: videolar boshqaruvi."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}, {"name": "robots", "content": "noindex"}] }),
   component: VideosPage,
 });
 

@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { AdminIcon, errMsg, PageTitle, Panel, SectionTitle } from "@/components/admin/shared";
 
 export const Route = createFileRoute("/admin/vip")({
+  head: () => ({ meta: [{"title": "VIP va Konkurs — Kassa 24/7"}, {"name": "description", "content": "Kassa 24/7 admin paneli: vip va konkurs boshqaruvi."}, {"property": "og:title", "content": "VIP va Konkurs — Kassa 24/7"}, {"property": "og:description", "content": "Kassa 24/7 admin paneli: vip va konkurs boshqaruvi."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}, {"name": "robots", "content": "noindex"}] }),
   component: VipPage,
 });
 

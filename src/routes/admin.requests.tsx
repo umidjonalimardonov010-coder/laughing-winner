@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { errMsg, PageTitle, Panel, StatusBadge, TYPE_LABEL } from "@/components/admin/shared";
 
 export const Route = createFileRoute("/admin/requests")({
+  head: () => ({ meta: [{"title": "So'rovlar — Kassa 24/7"}, {"name": "description", "content": "Kassa 24/7 admin paneli: so'rovlar boshqaruvi."}, {"property": "og:title", "content": "So'rovlar — Kassa 24/7"}, {"property": "og:description", "content": "Kassa 24/7 admin paneli: so'rovlar boshqaruvi."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}, {"name": "robots", "content": "noindex"}] }),
   component: Requests,
 });
 

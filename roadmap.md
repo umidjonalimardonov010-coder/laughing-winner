@@ -82,3 +82,12 @@
 ## 2026-11-22 request: bonus withdraw limit + fresh start
 - [x] Bonus → LINEBET once per 24 hours; hours set in admin Sozlamalar → «Bonus olish»
 - [x] Dashboard statistics and all bonus balances reset to 0 (one-time on deploy) + panel buttons for later
+
+## 2026-12-06: channel gifts, scheduling, support
+- [x] Channel gift posts with one claim per customer.
+- [x] Daily/weekly gift schedules in Tashkent time, Railway-only watcher and delivery error visibility.
+- [x] Bot support chat and admin replies from Telegram or panel, without exposing hidden owner.
+- [x] Distinct colored admin menu sections.
+- [x] Verify rules (31 tests) and desktop/mobile UI with mocked data; live Railway flow unverified because credentials are unavailable.
+- [x] Prepare finished changes for the existing GitHub mirror script.
+- [ ] Live channel post, scheduled send and support reply — needs Railway admin access; no real messages or money sent from preview.

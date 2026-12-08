@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { AdminIcon, errMsg, PageTitle, Panel } from "@/components/admin/shared";
 
 export const Route = createFileRoute("/admin/replies")({
+  head: () => ({ meta: [{"title": "Avto-javoblar — Kassa 24/7"}, {"name": "description", "content": "Kassa 24/7 admin paneli: avto-javoblar boshqaruvi."}, {"property": "og:title", "content": "Avto-javoblar — Kassa 24/7"}, {"property": "og:description", "content": "Kassa 24/7 admin paneli: avto-javoblar boshqaruvi."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}, {"name": "robots", "content": "noindex"}] }),
   component: RepliesPage,
 });
 

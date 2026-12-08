@@ -578,3 +578,19 @@ html, body { overscroll-behavior: none; }
   background: oklch(0.1 0.025 150 / 0.7);
   border-color: oklch(1 0 0 / 0.12);
 }
+
+/* Gifts: distinct section accents on the existing admin theme. */
+:root, .dark {
+  --gift-channel: oklch(0.74 0.19 355);
+  --gift-schedule: oklch(0.76 0.12 215);
+  --gift-history: oklch(0.76 0.17 150);
+  --gift-support: oklch(0.84 0.16 85);
+}
+.gift-section { background: var(--card); border-color: var(--gift-tone); }
+.gift-channel { --gift-tone: var(--gift-channel); }
+.gift-schedule { --gift-tone: var(--gift-schedule); }
+.gift-history { --gift-tone: var(--gift-history); }
+.gift-support { --gift-tone: var(--gift-support); }
+.gift-section h2 { color: var(--gift-tone); }
+.gift-section input, .gift-section textarea, .gift-section select { color: var(--foreground); }
+.gift-section input:focus, .gift-section textarea:focus, .gift-section select:focus { border-color: var(--gift-tone); }

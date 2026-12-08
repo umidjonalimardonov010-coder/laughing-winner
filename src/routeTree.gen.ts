@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminBookmakersRouteImport } from './routes/admin.bookmakers'
+import { Route as AdminGiftsRouteImport } from './routes/admin.gifts'
 import { Route as AdminMessagesRouteImport } from './routes/admin.messages'
 import { Route as AdminPromosRouteImport } from './routes/admin.promos'
 import { Route as AdminRepliesRouteImport } from './routes/admin.replies'
@@ -45,6 +46,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
 const AdminBookmakersRoute = AdminBookmakersRouteImport.update({
   id: '/bookmakers',
   path: '/bookmakers',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminGiftsRoute = AdminGiftsRouteImport.update({
+  id: '/gifts',
+  path: '/gifts',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminMessagesRoute = AdminMessagesRouteImport.update({
@@ -118,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/admin/bookmakers': typeof AdminBookmakersRoute
+  '/admin/gifts': typeof AdminGiftsRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/promos': typeof AdminPromosRoute
   '/admin/replies': typeof AdminRepliesRoute
@@ -136,6 +143,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin/bookmakers': typeof AdminBookmakersRoute
+  '/admin/gifts': typeof AdminGiftsRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/promos': typeof AdminPromosRoute
   '/admin/replies': typeof AdminRepliesRoute
@@ -156,6 +164,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/admin/bookmakers': typeof AdminBookmakersRoute
+  '/admin/gifts': typeof AdminGiftsRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/promos': typeof AdminPromosRoute
   '/admin/replies': typeof AdminRepliesRoute
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/admin/bookmakers'
+    | '/admin/gifts'
     | '/admin/messages'
     | '/admin/promos'
     | '/admin/replies'
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin/bookmakers'
+    | '/admin/gifts'
     | '/admin/messages'
     | '/admin/promos'
     | '/admin/replies'
@@ -214,6 +225,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/admin/bookmakers'
+    | '/admin/gifts'
     | '/admin/messages'
     | '/admin/promos'
     | '/admin/replies'
@@ -268,6 +280,13 @@ declare module '@tanstack/react-router' {
       path: '/bookmakers'
       fullPath: '/admin/bookmakers'
       preLoaderRoute: typeof AdminBookmakersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/gifts': {
+      id: '/admin/gifts'
+      path: '/gifts'
+      fullPath: '/admin/gifts'
+      preLoaderRoute: typeof AdminGiftsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/messages': {
@@ -366,6 +385,7 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteChildren {
   AdminBookmakersRoute: typeof AdminBookmakersRoute
+  AdminGiftsRoute: typeof AdminGiftsRoute
   AdminMessagesRoute: typeof AdminMessagesRoute
   AdminPromosRoute: typeof AdminPromosRoute
   AdminRepliesRoute: typeof AdminRepliesRoute
@@ -379,6 +399,7 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminBookmakersRoute: AdminBookmakersRoute,
+  AdminGiftsRoute: AdminGiftsRoute,
   AdminMessagesRoute: AdminMessagesRoute,
   AdminPromosRoute: AdminPromosRoute,
   AdminRepliesRoute: AdminRepliesRoute,

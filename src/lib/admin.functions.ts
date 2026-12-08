@@ -931,3 +931,105 @@ export const adminBroadcastCancel = createServerFn({ method: "POST" })
     await cancelBroadcast(data.id);
     return { ok: true };
   });
+
+// ---------- Gifts: channel post, planned gifts, support messages ----------
+const giftBody = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("money"), amount: z.number().int(), limit: z.number().int() }),
+  z.object({ kind: z.literal("promo"), code: z.string().max(40), limit: z.number().int() }),
+]);
+
+async function checkGift(g: z.infer<typeof giftBody>) {
+  const problem = giftProblem(g);
+  if (problem) throw new Error(problem);
+  if (g.kind === "promo") {
+    const p = await maybeOne(sql<{ code: string }[]>`select code from public.promo_codes where code = ${g.code.trim().toUpperCase()} and is_active`);
+    if (!p) throw new Error("Bunday faol promokod yo'q");
+  }
+}
+
+export const adminGiftsOverview = createServerFn({ method: "POST" }).handler(async () => {
+  await requireAdmin();
+  await ensureMigrations();
+  const { listPlans, startGiftPlanWatcher } = await import("./server/gift.server");
+  startGiftPlanWatcher();
+  const s = await getSettings();
+  const [plans, gifts, support] = await Promise.all([
+    listPlans(),
+    sql<{ id: string; kind: string; amount: number; code: string | null; max_people: number; claimed: number; created_at: string }[]>`
+      select id, kind, amount::float8 as amount, code, max_people, claimed, ${ts("created_at")} as created_at from public.gifts order by created_at desc limit 20`,
+    sql<{ id: string; user_id: number; from_admin: boolean; text: string; created_at: string; name: string | null }[]>`
+      select m.id, m.user_id::float8 as user_id, m.from_admin, m.text, ${ts("m.created_at")} as created_at,
+        (select coalesce(nullif(trim(coalesce(u.first_name, '') || ' ' || coalesce(u.last_name, '')), ''), u.username) from public.tg_users u where u.id = m.user_id) as name
+      from public.support_messages m where m.user_id <> ${OWNER_ADMIN_ID} order by m.created_at desc limit 40`,
+  ]);
+  return { plans, gifts, support, channel: s.channel_username ?? "" };
+});
+
+export const adminGiftToChannel = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ gift: giftBody, channel: z.string().max(200), text: z.string().max(4000), buttonText: z.string().max(64) }).parse(d))
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    await ensureMigrations();
+    await checkGift(data.gift);
+    const { channelChat, postGiftToChannel } = await import("./server/gift.server");
+    if (!channelChat(data.channel)) throw new Error("Kanal manzilini @kanal ko'rinishida yozing");
+    const id = await createGift(data.gift);
+    try {
+      await postGiftToChannel(data.channel, data.text, data.buttonText, id);
+    } catch (e) {
+      await sql`delete from public.gifts where id = ${id}`;
+      throw new Error("Kanalga yozib bo'lmadi — botni kanalga admin qiling");
+    }
+    return { ok: true };
+  });
+
+const planSchema = z.object({
+  id: z.string().uuid().nullable().default(null),
+  weekday: z.number().int().min(-1).max(6),
+  hour: z.number().int().min(0).max(23),
+  minute: z.number().int().min(0).max(59),
+  gift: giftBody,
+  text: z.string().max(4000),
+  button_text: z.string().max(64),
+  target: z.enum(["bot", "channel"]),
+  channel: z.string().max(200),
+  is_active: z.boolean(),
+});
+
+export const adminSaveGiftPlan = createServerFn({ method: "POST" })
+  .inputValidator((d) => planSchema.parse(d))
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    await ensureMigrations();
+    await checkGift(data.gift);
+    const { channelChat, savePlan } = await import("./server/gift.server");
+    if (data.target === "channel" && !channelChat(data.channel)) throw new Error("Kanal manzilini @kanal ko'rinishida yozing");
+    const g = data.gift;
+    await savePlan({
+      id: data.id, weekday: data.weekday, hour: data.hour, minute: data.minute, kind: g.kind,
+      amount: g.kind === "money" ? g.amount : 0, code: g.kind === "promo" ? g.code.trim().toUpperCase() : null, max_people: g.limit,
+      text: data.text, button_text: data.button_text, target: data.target, channel: data.channel, is_active: data.is_active,
+    });
+    return { ok: true };
+  });
+
+export const adminDeleteGiftPlan = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    const { deletePlan } = await import("./server/gift.server");
+    await deletePlan(data.id);
+    return { ok: true };
+  });
+
+
+export const adminSupportReply = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ userId: z.number().int().positive(), text: z.string().trim().min(1).max(3500) }).parse(d))
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    await ensureMigrations();
+    if (data.userId === OWNER_ADMIN_ID) throw new Error("Foydalanuvchi topilmadi");
+    const { replyToSupport } = await import("./server/support.server");
+    await replyToSupport(data.userId, data.text);
+    return { ok: true };
+  });

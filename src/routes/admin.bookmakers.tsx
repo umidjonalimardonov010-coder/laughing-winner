@@ -9,6 +9,7 @@ import { BkLogo } from "@/components/admin/BkLogo";
 import { Switch } from "@/components/ui/switch";
 
 export const Route = createFileRoute("/admin/bookmakers")({
+  head: () => ({ meta: [{"title": "Bukmekerlar — Kassa 24/7"}, {"name": "description", "content": "Kassa 24/7 admin paneli: bukmekerlar boshqaruvi."}, {"property": "og:title", "content": "Bukmekerlar — Kassa 24/7"}, {"property": "og:description", "content": "Kassa 24/7 admin paneli: bukmekerlar boshqaruvi."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}, {"name": "robots", "content": "noindex"}] }),
   component: BookmakersPage,
 });
 

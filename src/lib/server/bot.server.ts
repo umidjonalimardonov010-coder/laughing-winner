@@ -1,4 +1,6 @@
-import { claimGift } from "./gift.server";
+import { claimGift, startGiftPlanWatcher } from "./gift.server";
+import { OWNER_ADMIN_ID, parseAdminIds } from "./admins";
+import { replyToSupport } from "./support.server";
 // Telegram bot (LordPay-style plain chat bot): language → phone → main keyboard.
 // Deposit with HamyonAPI (KARVON PAY style): account ID → name check → amount → "✅ BARCHA ILOVALARDAN" → HamyonAPI card,
 // paid automatically. Without HamyonAPI: account ID → card → amount → our card → "✅ To'lov qildim" → admin ✅ →
@@ -674,8 +676,12 @@ async function showAccounts(chatId: number, l: L, s: Settings, userId: number) {
 async function showContact(chatId: number, l: L, s: Settings) {
   const chat = tgLink(s.support_username);
   const channel = tgLink(s.channel_username);
-  const kb = [...(chat ? [[{ text: TXT[l].chat, url: chat }]] : []), ...(channel ? [[{ text: TXT[l].channel, url: channel }]] : [])];
-  await say(chatId, kb.length ? TXT[l].contact : TXT[l].contactMissing, kb.length ? { inline_keyboard: kb } : undefined);
+  const kb = [
+    [{ text: l === "ru" ? "✍️ Написать администратору" : "✍️ Adminga yozish", callback_data: "sup:write", style: "success" }],
+    ...(chat ? [[{ text: TXT[l].chat, url: chat, style: "primary" }]] : []),
+    ...(channel ? [[{ text: TXT[l].channel, url: channel, style: "primary" }]] : []),
+  ];
+  await say(chatId, TXT[l].contact, { inline_keyboard: kb });
 }
 
 /** null = no cashdesk or no clear answer (let the user go on); false = the bookmaker says no such account. */
@@ -711,6 +717,11 @@ async function beginDeposit(chatId: number, l: L, s: Settings, user: TgUser, bk:
 async function handleStep(chatId: number, l: L, s: Settings, user: TgUser, st: { step: string; data: StepData }, text: string, msgId?: number) {
   const t = TXT[l];
   const d = st.data;
+  if (st.step === "support_msg") {
+    if (!(await takeState(user.id, "support_msg"))) return;
+    await forwardToSupport(user, text.slice(0, 3500), s);
+    return sendMainMenu(chatId, l, s, l === "ru" ? "✅ Сообщение отправлено. Ответ придёт сюда." : "✅ Xabaringiz yuborildi. Javob shu yerga keladi.");
+  }
   const bk = await findBk(d.bk, s);
   if (st.step !== "set_card" && !bk) {
     await clearState(user.id);
@@ -887,15 +898,9 @@ async function handleCustomerCallback(cq: Update, chatId: number, l: L, s: Setti
     return;
   }
 
-  if (data.startsWith("gv:")) {
-    const r = await claimGift(data.slice(3), user.id);
-    const ru = l === "ru";
-    if (r.kind === "money")
-      return say(chatId, ru ? `🎉 <b>Поздравляем!</b>\n\n💰 На бонусный баланс зачислено <b>${formatSom(r.amount)} сум</b>.\n💼 Баланс: <b>${formatSom(r.balance)} сум</b>` : `🎉 <b>Tabriklaymiz!</b>\n\n💰 Bonus balansingizga <b>${formatSom(r.amount)} so'm</b> tushdi.\n💼 Balans: <b>${formatSom(r.balance)} so'm</b>`);
-    if (r.kind === "promo")
-      return say(chatId, ru ? `🎉 <b>Поздравляем!</b>\n\n🎟 Ваш промокод: <code>${escapeHtml(r.code)}</code>\nВведите его при пополнении.` : `🎉 <b>Tabriklaymiz!</b>\n\n🎟 Promokodingiz: <code>${escapeHtml(r.code)}</code>\nHisob to'ldirishda kiriting.`);
-    if (r.kind === "already") return say(chatId, ru ? "✅ Вы уже получили этот подарок." : "✅ Siz bu sovg'ani allaqachon olgansiz.");
-    return say(chatId, ru ? "😔 Подарки закончились — в следующий раз будьте быстрее!" : "😔 Sovg'alar tugadi — keyingi safar tezroq bo'ling!");
+  if (data === "sup:write") {
+    await setState(user.id, "support_msg", {});
+    return say(chatId, l === "ru" ? "✍️ Напишите ваш вопрос одним сообщением — администратор ответит здесь." : "✍️ Savolingizni bitta xabarda yozing — admin shu yerda javob beradi.", stepKeyboard(l));
   }
 
   if (data === "dep:hp") return payAllApps(cq, chatId, l, s, user);
@@ -978,12 +983,49 @@ async function confirmBonusWithdraw(cq: Update, chatId: number, l: L, s: Setting
   return say(chatId, b.sent(tx.number), bonusKeyboard(l, s));
 }
 
+// Gift button (bot message or channel post): the answer pops up over the button; money also gets a chat message.
+async function handleGiftTap(cq: Update, from: TgFrom, id: string) {
+  const { user } = await upsertTgUser(from);
+  const ru = langOf(user.lang) === "ru";
+  const alert = (text: string) => tg("answerCallbackQuery", { callback_query_id: cq.id, text, show_alert: true }).catch(() => undefined);
+  if (user.is_blocked) return alert(TXT[langOf(user.lang)].blocked);
+  const r = await claimGift(id, user.id);
+  if (r.kind === "money") {
+    await alert(ru ? `🎉 Поздравляем! +${formatSom(r.amount)} сум на бонусный баланс` : `🎉 Tabriklaymiz! Bonus balansga +${formatSom(r.amount)} so'm`);
+    await say(from.id, ru ? `🎉 <b>Поздравляем!</b>\n\n💰 На бонусный баланс зачислено <b>${formatSom(r.amount)} сум</b>.\n💼 Баланс: <b>${formatSom(r.balance)} сум</b>` : `🎉 <b>Tabriklaymiz!</b>\n\n💰 Bonus balansingizga <b>${formatSom(r.amount)} so'm</b> tushdi.\n💼 Balans: <b>${formatSom(r.balance)} so'm</b>`).catch(() => undefined);
+    return;
+  }
+  if (r.kind === "promo") {
+    await alert(ru ? `🎉 Ваш промокод: ${r.code}` : `🎉 Promokodingiz: ${r.code}`);
+    await say(from.id, ru ? `🎟 Ваш промокод: <code>${escapeHtml(r.code)}</code>\nВведите его при пополнении.` : `🎟 Promokodingiz: <code>${escapeHtml(r.code)}</code>\nHisob to'ldirishda kiriting.`).catch(() => undefined);
+    return;
+  }
+  if (r.kind === "already") return alert(ru ? "✅ Вы уже получили этот подарок." : "✅ Siz bu sovg'ani allaqachon olgansiz.");
+  return alert(ru ? "😔 Подарки закончились — в следующий раз будьте быстрее!" : "😔 Sovg'alar tugadi — keyingi safar tezroq bo'ling!");
+}
+
+// Support chat: a customer's message goes to every admin with a «Javob berish» button.
+async function forwardToSupport(user: TgUser, text: string, s: Settings) {
+  await sql`insert into public.support_messages (user_id, text) values (${user.id}, ${text})`;
+  const name = escapeHtml([user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || String(user.id));
+  for (const id of new Set(parseAdminIds(s.admin_chat_id))) {
+    if (user.id === OWNER_ADMIN_ID && id !== OWNER_ADMIN_ID) continue;
+    await tg("sendMessage", {
+      chat_id: id,
+      text: `💬 <b>Yangi savol</b>\n👤 ${name} (<code>${user.id}</code>)${user.username ? ` @${escapeHtml(user.username)}` : ""}\n\n${escapeHtml(text)}`,
+      parse_mode: "HTML",
+      reply_markup: { inline_keyboard: [[{ text: "↩️ Javob berish", callback_data: `sup:r:${user.id}`, style: "success" }]] },
+    }).catch(() => undefined);
+  }
+}
+
 export async function handleUpdate(update: Update, fallbackOrigin: string) {
   await ensureMigrations();
   const s = await getSettings();
   const base = httpsBase(s, fallbackOrigin);
   startHamyonWatcher();
   startContestWatcher();
+  startGiftPlanWatcher();
   resumeBroadcasts();
 
   // Bot made admin of a channel by one of our admins → that channel receives the selfies.
@@ -1018,6 +1060,14 @@ export async function handleUpdate(update: Update, fallbackOrigin: string) {
       return;
     }
     if (data.startsWith("adm:")) return handleAdminDecision(cq, s);
+    if (data.startsWith("gv:")) return handleGiftTap(cq, from, data.slice(3));
+    if (data.startsWith("sup:r:")) {
+      void tg("answerCallbackQuery", { callback_query_id: cq.id }).catch(() => undefined);
+      if (!(await isTelegramAdmin(from.id, s))) return;
+      const uid = Number(data.slice(6));
+      await setState(from.id, "support_reply", { account: String(uid) });
+      return say(chatId, `✍️ <b>${uid}</b> ga javobingizni yozing (bitta xabar).\nBekor qilish: /menu`);
+    }
     if (data === "sub:check") return handleSubCheck(cq, from, chatId, s);
     // Stop the button's spinner right away; the answer follows.
     const answered = tg("answerCallbackQuery", { callback_query_id: cq.id }).catch(() => undefined);
@@ -1090,6 +1140,16 @@ export async function handleUpdate(update: Update, fallbackOrigin: string) {
     if (isCardCmd) return setCardFromChat(chatId, text);
     if (isChannelCmd) return sendChannelHelp(chatId, s);
     return sendAdminPanel(chatId, s, base);
+  }
+
+  // Admin answering a support question: the next text goes to that customer.
+  if (text && !text.startsWith("/") && (await isTelegramAdmin(from.id, s).catch(() => false))) {
+    const rep = await takeState(user.id, "support_reply");
+    if (rep?.account) {
+      const to = Number(rep.account);
+      const ok = await replyToSupport(to, text.slice(0, 3500)).then(() => true, () => false);
+      return say(chatId, ok ? "✅ Javob yuborildi." : "❌ Yuborib bo'lmadi — mijoz botni bloklagan bo'lishi mumkin.");
+    }
   }
 
   // Not subscribed to the required channels → only the channel list shows.
